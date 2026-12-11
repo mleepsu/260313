@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 둘만</title>
+<meta name="claude:search" content="두 사람만 함께 쓰는 비공개 사진 피드. 사진이나 영상을 올리고 짧은 글을 붙이고, 서로의 게시물에 하트와 댓글을 남긴다. 분홍 바탕 위에 즉석 사진처럼 흰 테두리를 두른 사진들이 쌓이고, 모아보기 탭에서는 정사각형 격자로 볼 수 있다. 인스타그램 같은 소규모 사진 공유 앱, 커플·친구용 공유 앨범.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, warm and private; a small app for two people
+   IDEA a stack of instant-film prints left on a pink table, captions written in pen on the white margin
+   PICTURE the feed itself: each post is a print with its photo, a hand-written caption, hearts and comments
+   COLOUR table pink #f7d9dc (night: deep plum #1a1214), print white, ink #21161a, heart red #e5304f
+   TYPE Black Han Sans wordmark, Nanum Pen Script captions, Noto Sans KR for everything else
+   LAYOUT one 540px column of prints under a slim sticky bar with tabs and a + button; same on phone, full-bleed prints below 600px */
+:root{color-scheme:light dark;--bg:light-dark(#f7d9dc,#1a1214);--ink:light-dark(#21161a,#f6eaec);--mut:light-dark(#7d5c64,#bb9ea5);--line:light-dark(#e9bcc2,#3a2a2e);--bar:light-dark(#f7d9dcee,#1a1214ee);--sheet:light-dark(#fff,#261b1e);--acc:#e5304f;--paper:#fffdfb;--pink:#21161a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bar);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:540px;margin:auto;display:flex;align-items:center;gap:8px;padding:8px 16px}
+.logo{font:400 26px/1 "Black Han Sans",sans-serif;letter-spacing:-.02em;margin:0;flex:1}
+.logo span{color:var(--acc)}
+.tabs{display:flex;gap:2px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:999px;padding:3px}
+.tab{border:0;background:none;border-radius:999px;padding:7px 14px;min-height:38px;font-size:15px;font-weight:500;color:var(--mut)}
+.tab[aria-selected=true]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 2px #0002}
+.add{width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none}
+.add:disabled{opacity:.4;cursor:not-allowed}
+.add svg{width:22px;height:22px}
+main{max-width:540px;margin:auto;padding:20px 16px 80px}
+.status{font-size:14px;color:var(--mut);text-align:center;margin:0 0 16px}
+.status:empty{display:none}
+.post{margin:0 0 36px}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:10px;position:relative}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;background:#8b5cf6;flex:none}
+.av.me{background:var(--acc)}
+.who{flex:1;line-height:1.25}
+.who b{display:block;font-size:15px}
+.who time{font-size:13px;color:var(--mut)}
+.more{border:0;background:none;width:44px;height:44px;border-radius:50%;font-size:20px;color:var(--mut)}
+.menu{position:absolute;right:0;top:46px;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:6px;z-index:3;box-shadow:0 8px 24px #0003;min-width:180px}
+.menu p{margin:6px 10px;font-size:14px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:8px;min-height:44px;font-size:15px}
+.menu button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.menu .danger{color:var(--acc);font-weight:700}
+.print{background:var(--paper);padding:12px 12px 6px;border-radius:3px;box-shadow:0 1px 0 #0000000d,0 10px 24px -12px #5a1f2b55;transform:rotate(var(--r,0deg))}
+.shot{position:relative;background:#e9e2dc;overflow:hidden;user-select:none;-webkit-user-select:none}
+.shot img,.shot video{display:block;width:100%;height:100%;object-fit:cover}
+.pop{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;fill:#fff;opacity:0;pointer-events:none;filter:drop-shadow(0 4px 12px #0005)}
+.pop.go{animation:pop .8s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.3)}25%{opacity:1;transform:scale(1.1)}45%{transform:scale(.95)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.pop.go{animation:none}}
+.cap{font:400 26px/1.15 "Nanum Pen Script",cursive;color:#2a2024;margin:10px 4px 6px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:8px}
+.acts{display:flex;align-items:center;gap:2px;margin:8px 0 2px 2px}
+.ib{border:0;background:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;margin-left:-8px}
+.ib svg{width:27px;height:27px;fill:none;stroke:var(--ink);stroke-width:1.8}
+.like[aria-pressed=true] svg{fill:var(--acc);stroke:var(--acc)}
+.lc{font-size:14px;font-weight:500}
+.cmts{list-style:none;margin:4px 0 0;padding:0}
+.cmts li{display:flex;gap:6px;align-items:baseline;font-size:15px;padding:2px 0}
+.cmts li b{flex:none}
+.cmts li span{flex:1;overflow-wrap:anywhere}
+.cmts li time{font-size:12px;color:var(--mut);flex:none}
+.cmts .x{border:0;background:none;color:var(--mut);font-size:16px;width:32px;height:32px;flex:none;border-radius:50%}
+.cf{display:flex;gap:6px;margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+.cf input{flex:1;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);padding:8px 2px;min-height:44px}
+.cf input::placeholder{color:var(--mut)}
+.cf button{border:0;background:none;color:var(--acc);font-weight:700;padding:0 8px;min-height:44px}
+.cf button:disabled{opacity:.35}
+.grid-top{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 16px}
+.grid-top div{line-height:1.2}
+.grid-top b{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.grid-top span{font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.cell{border:0;padding:0;aspect-ratio:1;background:#e9e2dc;overflow:hidden;position:relative;border-radius:2px}
+.cell img,.cell video{width:100%;height:100%;object-fit:cover;display:block}
+.cell i{position:absolute;right:6px;top:6px;color:#fff;font-style:normal;font-size:12px;background:#0006;border-radius:4px;padding:0 5px}
+.empty{text-align:center;padding:12px 0 40px}
+.empty svg{width:min(320px,80%);height:auto}
+.empty h2{font-size:24px;line-height:1.2;margin:12px 0 6px}
+.empty p{color:var(--mut);margin:0 0 18px}
+.btn{border:0;background:var(--acc);color:#fff;font-weight:700;border-radius:999px;padding:12px 22px;min-height:44px;font-size:16px}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.ov{position:fixed;inset:0;background:#0008;z-index:10;display:grid;place-items:end center}
+.ov[hidden]{display:none}
+.sheet{background:var(--sheet);width:min(540px,100%);border-radius:18px 18px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+@media(min-width:600px){.ov{place-items:center}.sheet{border-radius:18px}}
+.sheet h2{margin:0 0 12px;font-size:20px}
+.pick{position:relative;display:grid;place-items:center;gap:6px;border:2px dashed var(--line);border-radius:12px;padding:28px 12px;cursor:pointer;color:var(--mut);text-align:center}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.prev{max-height:46vh;width:100%;object-fit:contain;background:#0001;border-radius:8px;display:block}
+.sheet textarea{width:100%;margin:12px 0;font:400 24px/1.2 "Nanum Pen Script",cursive;color:var(--ink);background:none;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:84px;resize:vertical}
+.row{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.err{color:var(--acc);font-size:14px;margin:0 auto 0 0}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+@media(max-width:600px){main{padding:16px 0 80px}.post .ph,.post .acts,.post .cmts,.post .cf,.status,.grid-top,.empty{margin-left:16px;margin-right:16px}.print{border-radius:0;transform:none}.grid{gap:2px}.logo{font-size:23px}.tab{padding:7px 11px}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <h1 class="logo">우리 둘만<span>.</span></h1>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-feed" aria-selected="true">피드</button>
+    <button class="tab" role="tab" id="t-grid" aria-selected="false">모아보기</button>
+  </div>
+  <button class="add" id="add" aria-label="사진 올리기" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+</div></header>
+
+<main>
+  <p class="status" id="status">불러오는 중…</p>
+  <section id="feed"></section>
+  <section id="gridv" hidden>
+    <div class="grid-top" id="stats"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <div class="empty" id="empty" hidden>
+    <svg viewBox="0 0 320 220" aria-hidden="true">
+      <g transform="rotate(-8 120 120)"><rect x="40" y="30" width="150" height="176" rx="3" fill="#fffdfb"/><rect x="50" y="40" width="130" height="130" fill="#f2b8c0"/><circle cx="92" cy="86" r="14" fill="#fff6" /><path d="M50 170l42-48 30 30 22-20 36 38z" fill="#e5304f" opacity=".75"/></g>
+      <g transform="rotate(7 210 110)"><rect x="140" y="22" width="150" height="176" rx="3" fill="#fffdfb"/><rect x="150" y="32" width="130" height="130" fill="#8b5cf6" opacity=".55"/><circle cx="240" cy="74" r="16" fill="#fff8"/><path d="M150 162l36-34 26 22 30-32 38 44z" fill="#4c1d95" opacity=".55"/></g>
+      <path d="M160 212c-26-16-42-30-42-46a20 20 0 0 1 42-6 20 20 0 0 1 42 6c0 16-16 30-42 46z" fill="#e5304f" stroke="#fffdfb" stroke-width="4"/>
+    </svg>
+    <h2>아직 사진이 없어요</h2>
+    <p>첫 사진을 올리면 친구 피드에도 바로 나타나요.</p>
+    <button class="btn" id="add2">첫 사진 올리기</button>
+  </div>
+</main>
+
+<div class="ov" id="ov" hidden>
+  <form class="sheet" id="up" aria-labelledby="up-h">
+    <h2 id="up-h">새 게시물</h2>
+    <label class="pick" id="pick">
+      <input type="file" id="file" accept="image/*,video/mp4,video/webm,video/quicktime">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>
+      <b>사진이나 영상 고르기</b><span style="font-size:13px">휴대폰에서는 바로 촬영도 돼요</span>
+    </label>
+    <div id="pv" hidden></div>
+    <textarea id="cap" maxlength="500" placeholder="한마디 남기기…"></textarea>
+    <div class="row">
+      <p class="err" id="uerr"></p>
+      <button type="button" class="btn ghost" id="ucancel">취소</button>
+      <button type="submit" class="btn" id="usend" disabled>올리기</button>
+    </div>
+  </form>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const HEART='<svg viewBox="0 0 24 24"><path d="M12 20.5c-5-3.4-8.5-6.6-8.5-10.4A4.6 4.6 0 0 1 12 7.3a4.6 4.6 0 0 1 8.5 2.8c0 3.8-3.5 7-8.5 10.4z" stroke-linejoin="round"/></svg>';
+const BUBBLE='<svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.1A8.5 8.5 0 1 1 20.5 11.5z" stroke-linejoin="round"/></svg>';
+let db=null,assets=null,user=null,me=null;
+let posts=[],comments=[],likes=[];
+const names={},views=new Map();
+let loaded={p:false,c:false,l:false},view='feed';
+const status=t=>{$('#status').textContent=t};
+const seg=s=>String(s).replace(/[^A-Za-z0-9_\-.~:@+]/g,'_');
+const nm=id=>id===me?(names[id]||'나'):(names[id]||'친구');
+const blob=id=>'/_blob/'+encodeURIComponent(id);
+
+function ago(t){
+  const d=(Date.now()-t)/1000;
+  if(d<60)return '방금';
+  if(d<3600)return Math.floor(d/60)+'분 전';
+  if(d<86400)return Math.floor(d/3600)+'시간 전';
+  const a=new Date(t),n=new Date();
+  const days=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
+  if(days===1)return '어제';
+  if(days<7)return days+'일 전';
+  return (a.getFullYear()!==n.getFullYear()?a.getFullYear()+'년 ':'')+(a.getMonth()+1)+'월 '+a.getDate()+'일';
+}
+
+function media(p,ctl){
+  if(p.kind==='video'){const v=document.createElement('video');v.src=blob(p.asset);v.playsInline=true;v.preload='metadata';if(ctl)v.controls=true;else v.muted=true;return v}
+  const i=document.createElement('img');i.src=blob(p.asset);i.alt=p.caption||'사진';i.loading='lazy';i.decoding='async';return i;
+}
+
+function makePost(p){
+  const el=document.createElement('article');el.className='post';el.id='p-'+p.id;
+  el.style.setProperty('--r',((p.id.charCodeAt(0)%5)-2)*0.35+'deg');
+  el.innerHTML=`<div class="ph"><span class="av"></span><div class="who"><b></b><time></time></div><button class="more" aria-label="더보기" hidden>⋯</button><div class="menu" hidden></div></div>
+  <div class="print"><div class="shot"></div><p class="cap"></p></div>
+  <div class="acts"><button class="ib like" aria-pressed="false" aria-label="좋아요">${HEART}</button><button class="ib cb" aria-label="댓글">${BUBBLE}</button><span class="lc"></span></div>
+  <ul class="cmts"></ul>
+  <form class="cf"><input id="c-${seg(p.id)}" maxlength="300" autocomplete="off" placeholder="댓글 달기…" aria-label="댓글"><button disabled>게시</button></form>`;
+  const r={el,av:el.querySelector('.av'),nm:el.querySelector('.who b'),tm:el.querySelector('.who time'),more:el.querySelector('.more'),menu:el.querySelector('.menu'),
+    shot:el.querySelector('.shot'),cap:el.querySelector('.cap'),like:el.querySelector('.like'),lc:el.querySelector('.lc'),cm:el.querySelector('.cmts'),
+    form:el.querySelector('.cf'),inp:el.querySelector('.cf input'),send:el.querySelector('.cf button'),id:p.id};
+  const ratio=p.w&&p.h?Math.max(.8,Math.min(1.91,p.w/p.h)):1;
+  r.shot.style.aspectRatio=String(ratio);
+  r.shot.appendChild(media(p,true));
+  r.shot.insertAdjacentHTML('beforeend','<svg class="pop" viewBox="0 0 24 24"><path d="M12 20.5c-5-3.4-8.5-6.6-8.5-10.4A4.6 4.6 0 0 1 12 7.3a4.6 4.6 0 0 1 8.5 2.8c0 3.8-3.5 7-8.5 10.4z"/></svg>');
+  r.cap.textContent=p.caption||'';
+  let last=0;
+  r.shot.addEventListener('click',e=>{if(p.kind==='video')return;const t=Date.now();if(t-last<320){burst(r);if(!liked(p.id))toggleLike(p.id)}last=t});
+  r.shot.addEventListener('dblclick',e=>e.preventDefault());
+  r.like.onclick=()=>{if(!liked(p.id))burst(r);toggleLike(p.id)};
+  el.querySelector('.cb').onclick=()=>r.inp.focus();
+  r.inp.oninput=()=>{r.send.disabled=!r.inp.value.trim()};
+  r.form.onsubmit=async e=>{e.preventDefault();const t=r.inp.value.trim();if(!t||!db)return;r.inp.value='';r.send.disabled=true;
+    try{await db.collection('comments').add({post:p.id,by:me,text:t,at:Date.now()})}catch(err){r.inp.value=t;status(fail(err,'댓글을 남기지 못했어요.'))}};
+  r.more.onclick=()=>{r.menu.hidden=!r.menu.hidden;if(!r.menu.hidden)menuMain(r,p)};
+  if(p.by===me)r.more.hidden=false;
+  return r;
+}
+function menuMain(r,p){
+  r.menu.innerHTML='<button class="danger">게시물 삭제</button><button>닫기</button>';
+  const [d,c]=r.menu.querySelectorAll('button');
+  c.onclick=()=>{r.menu.hidden=true};
+  d.onclick=()=>{r.menu.innerHTML='<p>정말 지울까요? 되돌릴 수 없어요.</p><button class="danger">삭제</button><button>취소</button>';
+    const [y,n]=r.menu.querySelectorAll('button');n.onclick=()=>{r.menu.hidden=true};y.onclick=()=>removePost(p)};
+}
+function burst(r){const s=r.shot.querySelector('.pop');s.classList.remove('go');void s.offsetWidth;s.classList.add('go')}
+
+const liked=pid=>likes.some(l=>l.post===pid&&l.by===me);
+async function toggleLike(pid){
+  if(!db||!me)return;
+  const ref=db.doc('likes/'+seg(pid)+'_'+seg(me));
+  try{liked(pid)?await ref.delete():await ref.set({post:pid,by:me,at:Date.now()})}catch(err){status(fail(err,'하트를 남기지 못했어요.'))}
+}
+async function removePost(p){
+  try{
+    await db.doc('posts/'+p.id).delete();
+    for(const c of comments.filter(c=>c.post===p.id))await db.doc('comments/'+c.id).delete();
+    for(const l of likes.filter(l=>l.post===p.id))await db.doc('likes/'+l.id).delete();
+    if(assets&&p.by===me){try{await assets.delete(p.asset)}catch(e){}}
+  }catch(err){status(fail(err,'삭제하지 못했어요.'))}
+}
+function fail(err,msg){
+  if(err&&err.code==='quota_exceeded')return '저장 공간이 꽉 찼어요. 오래된 게시물을 지워 주세요.';
+  if(err&&err.code==='invalid_argument')return msg+' 이 페이지에 쓰기 권한이 없는 것 같아요.';
+  return msg+' 잠시 후 다시 해 주세요.';
+}
+
+function render(){
+  const feed=$('#feed');
+  const ready=loaded.p;
+  $('#empty').hidden=!(ready&&posts.length===0);
+  const seen=new Set();
+  let prev=null;
+  for(const p of posts){
+    seen.add(p.id);
+    let r=views.get(p.id);
+    if(!r){r=makePost(p);views.set(p.id,r)}
+    const want=prev?prev.el.nextSibling:feed.firstChild;
+    if(want!==r.el)feed.insertBefore(r.el,want);
+    prev=r;
+    const n=nm(p.by);
+    r.av.textContent=n.slice(0,1);r.av.classList.toggle('me',p.by===me);
+    r.nm.textContent=n;r.tm.textContent=ago(p.at);r.tm.dateTime=new Date(p.at).toISOString();
+    const pl=likes.filter(l=>l.post===p.id);
+    const mine=pl.some(l=>l.by===me);
+    r.like.setAttribute('aria-pressed',String(mine));
+    const others=[...new Set(pl.map(l=>l.by))];
+    r.lc.textContent=others.length===0?'':others.length>=2?'둘 다 좋아해요':(mine?'내가 좋아해요':nm(others[0])+'님이 좋아해요');
+    const pc=comments.filter(c=>c.post===p.id);
+    const keep=new Set(pc.map(c=>c.id));
+    for(const li of [...r.cm.children])if(!keep.has(li.dataset.id))li.remove();
+    let lp=null;
+    for(const c of pc){
+      let li=r.cm.querySelector(`li[data-id="${CSS.escape(c.id)}"]`);
+      if(!li){li=document.createElement('li');li.dataset.id=c.id;li.innerHTML='<b></b><span></span><time></time>';
+        if(c.by===me){const x=document.createElement('button');x.className='x';x.setAttribute('aria-label','댓글 삭제');x.textContent='×';x.onclick=()=>db.doc('comments/'+c.id).delete().catch(e=>status(fail(e,'댓글을 지우지 못했어요.')));li.appendChild(x)}}
+      li.children[0].textContent=nm(c.by);li.children[1].textContent=c.text;li.children[2].textContent=ago(c.at);
+      const w=lp?lp.nextSibling:r.cm.firstChild;if(w!==li)r.cm.insertBefore(li,w);lp=li;
+    }
+  }
+  for(const [id,r] of views)if(!seen.has(id)){r.el.remove();views.delete(id)}
+  renderGrid();
+}
+function renderGrid(){
+  const g=$('#grid');g.textContent='';
+  for(const p of posts){
+    const b=document.createElement('button');b.className='cell';b.setAttribute('aria-label',(p.caption||'사진')+' 보기');
+    b.appendChild(media(p,false));
+    if(p.kind==='video')b.insertAdjacentHTML('beforeend','<i>영상</i>');
+    b.onclick=()=>{show('feed');views.get(p.id)?.el.scrollIntoView({block:'start'})};
+    g.appendChild(b);
+  }
+  const first=posts.length?posts[posts.length-1].at:null;
+  const days=first?Math.max(1,Math.ceil((Date.now()-first)/864e5)):0;
+  const st=[[posts.length,'사진'],[comments.length,'댓글'],[likes.length,'하트'],[days,'함께 쓴 날']];
+  $('#stats').innerHTML=st.map(([n,l])=>`<div><b>${Number(n)}</b><span>${l}</span></div>`).join('');
+}
+function show(v){
+  view=v;
+  $('#t-feed').setAttribute('aria-selected',String(v==='feed'));
+  $('#t-grid').setAttribute('aria-selected',String(v==='grid'));
+  $('#feed').hidden=v!=='feed';$('#gridv').hidden=v!=='grid';
+  window.scrollTo(0,0);
+}
+$('#t-feed').onclick=()=>show('feed');
+$('#t-grid').onclick=()=>show('grid');
+
+async function refreshNames(){
+  if(!user)return;
+  const ids=[...new Set([...posts.map(p=>p.by),...comments.map(c=>c.by),...likes.map(l=>l.by)].filter(Boolean))];
+  const need=ids.filter(id=>!(id in names));
+  if(!need.length)return;
+  try{const ps=await user.profiles(need);for(const id of need)names[id]=(ps&&ps[id]&&ps[id].name)||''}catch(e){}
+  render();
+}
+
+/* upload sheet */
+let picked=null,pvUrl=null;
+function openSheet(){if(!assets)return;$('#ov').hidden=false;$('#uerr').textContent='';}
+function closeSheet(){$('#ov').hidden=true;picked=null;$('#file').value='';$('#cap').value='';$('#pv').hidden=true;$('#pv').textContent='';$('#pick').hidden=false;$('#usend').disabled=true;if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl=null}
+$('#add').onclick=openSheet;$('#add2').onclick=openSheet;
+$('#ucancel').onclick=closeSheet;
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeSheet()});
+$('#file').onchange=()=>{
+  const f=$('#file').files[0];if(!f)return;
+  picked=f;if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl=URL.createObjectURL(f);
+  const pv=$('#pv');pv.textContent='';
+  const m=f.type.startsWith('video')?Object.assign(document.createElement('video'),{src:pvUrl,controls:true,playsInline:true}):Object.assign(document.createElement('img'),{src:pvUrl,alt:'미리보기'});
+  m.className='prev';pv.appendChild(m);
+  const ch=document.createElement('button');ch.type='button';ch.className='btn ghost';ch.style.marginTop='8px';ch.textContent='다른 파일 고르기';ch.onclick=()=>$('#file').click();pv.appendChild(ch);
+  pv.hidden=false;$('#pick').hidden=true;$('#usend').disabled=false;$('#uerr').textContent='';
+};
+async function prepare(f){
+  if(f.type.startsWith('video')){
+    if(f.size>32*1024*1024)throw new Error('영상은 32MB까지 올릴 수 있어요.');
+    const d=await new Promise(res=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>res([v.videoWidth,v.videoHeight]);v.onerror=()=>res([0,0]);v.src=pvUrl});
+    return {blob:f,kind:'video',w:d[0],h:d[1]};
+  }
+  let bmp;
+  try{bmp=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){
+    throw new Error('이 사진 형식은 열 수 없어요. JPG나 PNG로 올려 주세요.');
+  }
+  if(f.type==='image/gif'&&f.size<8*1024*1024)return {blob:f,kind:'image',w:bmp.width,h:bmp.height};
+  const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  const b=await new Promise(res=>c.toBlob(res,'image/jpeg',.86));
+  if(!b)throw new Error('사진을 준비하지 못했어요.');
+  return {blob:b,kind:'image',w:c.width,h:c.height};
+}
+$('#up').onsubmit=async e=>{
+  e.preventDefault();if(!picked||!assets||!db)return;
+  const btn=$('#usend');btn.disabled=true;btn.textContent='올리는 중…';$('#uerr').textContent='';
+  try{
+    const m=await prepare(picked);
+    const a=await assets.upload(m.blob);
+    await db.collection('posts').add({by:me,asset:a.id,kind:m.kind,w:m.w,h:m.h,caption:$('#cap').value.trim(),at:Date.now()});
+    closeSheet();show('feed');
+  }catch(err){
+    $('#uerr').textContent=err&&err.code==='unsupported_type'?err.message:(err&&err.code?fail(err,'올리지 못했어요.'):(err&&err.message)||'올리지 못했어요.');
+    btn.disabled=false;
+  }
+  btn.textContent='올리기';
+};
+
+/* boot */
+async function start(){
+  if(!window.claude||!claude.use){status('Claude에서 열어야 사진을 보고 올릴 수 있어요.');return}
+  let timer=setTimeout(()=>status('아직 연결 중이에요. 인터넷 연결을 확인해 주세요.'),10000);
+  db=await claude.use('db');
+  if(!db){clearTimeout(timer);status('로그인하면 우리 사진을 볼 수 있어요.');return}
+  user=await claude.use('user');
+  me=user?await user.id():null;
+  assets=await claude.use('assets');
+  const canWrite=user?await user.can('data.write'):null;
+  if(assets&&me&&canWrite!==false)$('#add').disabled=false;
+  else $('#add2').replaceWith(Object.assign(document.createElement('p'),{className:'hint',textContent:'사진을 올리려면 이 페이지의 편집자로 초대받아야 해요.'}));
+  const done=()=>{if(loaded.p&&loaded.c&&loaded.l){clearTimeout(timer);status('')}};
+  const err=e=>{clearTimeout(timer);status(e&&e.code==='revoked'?'연결이 끊겼어요.':'사진을 불러오지 못했어요. 새로고침해 주세요.')};
+  const rows=s=>s.docs.map(d=>Object.assign({id:d.id},d.data()));
+  db.collection('posts').orderBy('at','desc').limit(500).onSnapshot(s=>{posts=rows(s).filter(p=>p.asset);if(!s.metadata.fromCache)loaded.p=true;done();render();refreshNames()},err);
+  db.collection('comments').orderBy('at','asc').limit(1000).onSnapshot(s=>{comments=rows(s);if(!s.metadata.fromCache)loaded.c=true;done();render();refreshNames()},err);
+  db.collection('likes').limit(1000).onSnapshot(s=>{likes=rows(s);if(!s.metadata.fromCache)loaded.l=true;done();render();refreshNames()},err);
+  setInterval(()=>{for(const [id,r] of views){const p=posts.find(x=>x.id===id);if(p)r.tm.textContent=ago(p.at)}},60000);
+}
+start();
+}
+</script>
+</body>
+</html>
