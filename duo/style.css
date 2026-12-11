@@ -1,0 +1,127 @@
+/* VOICE everyday, warm and private; a small app for two people
+   IDEA a stack of instant-film prints left on a pink table, captions written in pen on the white margin
+   PICTURE the feed itself: each post is a print with its photo, a hand-written caption, hearts and comments
+   COLOUR table pink #f7d9dc (night: deep plum #1a1214), print white, ink #21161a, heart red #e5304f
+   TYPE Black Han Sans wordmark, Nanum Pen Script captions, Noto Sans KR for everything else
+   LAYOUT one 540px column under a slim sticky bar; floating + button; full-bleed prints below 600px */
+:root{color-scheme:light dark;--bg:light-dark(#f7d9dc,#1a1214);--ink:light-dark(#21161a,#f6eaec);--mut:light-dark(#7d5c64,#bb9ea5);--line:light-dark(#e9bcc2,#3a2a2e);--bar:light-dark(#f7d9dcee,#1a1214ee);--sheet:light-dark(#fff,#261b1e);--acc:#e5304f;--paper:#fffdfb;--friend:#8b5cf6;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh;min-height:100dvh;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.pick:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+code{font-size:.9em;background:color-mix(in srgb,var(--ink) 8%,transparent);padding:1px 5px;border-radius:4px}
+
+.logo{font:400 26px/1 "Black Han Sans",sans-serif;letter-spacing:-.02em;margin:0;flex:1}
+.logo span{color:var(--acc)}
+.logo.big{font-size:44px;flex:none;margin:8px 0 6px}
+
+/* 시작 화면 */
+.gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:32px max(20px,var(--sl)) 32px max(20px,var(--sr))}
+.gate-in{width:min(380px,100%);text-align:center}
+.prints img{width:112px;height:112px;border-radius:26px;box-shadow:0 14px 30px -14px #5a1f2b88;transform:rotate(-4deg)}
+.sub{color:var(--mut);margin:4px 0 22px}
+.sub b{color:var(--ink)}
+.fld{display:block;text-align:left;margin:0 0 12px}
+.fld span{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.fld input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px}
+.link{border:0;background:none;color:var(--mut);text-decoration:underline;text-underline-offset:3px;margin-top:14px;min-height:44px;font-size:15px}
+.err{color:var(--acc);font-size:14px;margin:0 0 10px;min-height:0}
+.err:empty{display:none}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+.hint:empty{display:none}
+.btn{border:0;background:var(--acc);color:#fff;font-weight:700;border-radius:999px;padding:12px 22px;min-height:46px;font-size:16px}
+.btn.wide{width:100%}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* 상단 바 */
+.bar{position:sticky;top:0;z-index:5;background:var(--bar);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.bar-in{max-width:540px;margin:auto;display:flex;align-items:center;gap:8px;padding:8px max(16px,var(--sr)) 8px max(16px,var(--sl))}
+.tabs{display:flex;gap:2px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:999px;padding:3px}
+.tab{border:0;background:none;border-radius:999px;padding:7px 14px;min-height:38px;font-size:15px;font-weight:500;color:var(--mut)}
+.tab[aria-selected=true]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 2px #0002}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;background:var(--friend);flex:none;border:0}
+.av.me{background:var(--acc)}
+.me-btn{width:40px;height:40px}
+.fab{position:fixed;right:max(20px,calc((100vw - 540px)/2 - 72px),var(--sr));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px -8px #a3122fbb;z-index:6}
+.fab svg{width:26px;height:26px}
+@media(max-width:700px){.fab{right:max(20px,var(--sr))}}
+
+main{max-width:540px;margin:auto;padding:20px max(16px,var(--sr)) 120px max(16px,var(--sl))}
+.status{font-size:14px;color:var(--mut);text-align:center;margin:0 0 16px}
+.status:empty{display:none}
+
+/* 게시물 */
+.post{margin:0 0 36px;scroll-margin-top:80px}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:10px;position:relative}
+.who{flex:1;line-height:1.25}
+.who b{display:block;font-size:15px}
+.who time{font-size:13px;color:var(--mut)}
+.more{border:0;background:none;width:44px;height:44px;border-radius:50%;font-size:20px;color:var(--mut)}
+.menu{position:absolute;right:0;top:46px;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:6px;z-index:3;box-shadow:0 8px 24px #0003;min-width:190px}
+.menu p{margin:6px 10px;font-size:14px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:8px;min-height:44px;font-size:15px}
+.menu button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.menu .danger{color:var(--acc);font-weight:700}
+.print{background:var(--paper);padding:12px 12px 6px;border-radius:3px;box-shadow:0 1px 0 #0000000d,0 10px 24px -12px #5a1f2b55;transform:rotate(var(--r,0deg))}
+.shot{position:relative;background:#e9e2dc;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.shot img,.shot video{display:block;width:100%;height:100%;object-fit:cover}
+.pop{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;fill:#fff;opacity:0;pointer-events:none;filter:drop-shadow(0 4px 12px #0005)}
+.pop.go{animation:pop .8s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.3)}25%{opacity:1;transform:scale(1.1)}45%{transform:scale(.95)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.pop.go{animation:none}}
+.cap{font:400 26px/1.15 "Nanum Pen Script",cursive;color:#2a2024;margin:10px 4px 6px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:8px}
+.acts{display:flex;align-items:center;gap:2px;margin:8px 0 2px 2px}
+.ib{border:0;background:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;margin-left:-8px}
+.ib svg{width:27px;height:27px;fill:none;stroke:var(--ink);stroke-width:1.8}
+.like[aria-pressed=true] svg{fill:var(--acc);stroke:var(--acc)}
+.lc{font-size:14px;font-weight:500}
+.cmts{list-style:none;margin:4px 0 0;padding:0}
+.cmts li{display:flex;gap:6px;align-items:baseline;font-size:15px;padding:2px 0}
+.cmts li b{flex:none}
+.cmts li span{flex:1;overflow-wrap:anywhere}
+.cmts li time{font-size:12px;color:var(--mut);flex:none;white-space:nowrap}
+.cmts .x{border:0;background:none;color:var(--mut);font-size:16px;width:32px;height:32px;flex:none;border-radius:50%}
+.cf{display:flex;gap:6px;margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+.cf input{flex:1;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);padding:8px 2px;min-height:44px}
+.cf input::placeholder{color:var(--mut)}
+.cf button{border:0;background:none;color:var(--acc);font-weight:700;padding:0 8px;min-height:44px}
+.cf button:disabled{opacity:.35}
+
+/* 모아보기 */
+.grid-top{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 16px}
+.grid-top div{line-height:1.2}
+.grid-top b{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.grid-top span{font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.cell{border:0;padding:0;aspect-ratio:1;background:#e9e2dc;overflow:hidden;position:relative;border-radius:2px}
+.cell img,.cell video{width:100%;height:100%;object-fit:cover;display:block}
+.cell i{position:absolute;right:6px;top:6px;color:#fff;font-style:normal;font-size:12px;background:#0006;border-radius:4px;padding:0 5px}
+
+.empty{text-align:center;padding:12px 0 40px}
+.empty svg{width:min(320px,80%);height:auto}
+.empty h2{font-size:24px;line-height:1.2;margin:12px 0 6px}
+.empty p{color:var(--mut);margin:0 0 18px}
+
+/* 시트 */
+.ov{position:fixed;inset:0;background:#0008;z-index:10;display:grid;place-items:end center}
+.sheet{background:var(--sheet);width:min(540px,100%);border-radius:18px 18px 0 0;padding:18px max(16px,var(--sr)) max(18px,env(safe-area-inset-bottom)) max(16px,var(--sl));max-height:92vh;overflow:auto}
+@media(min-width:600px){.ov{place-items:center}.sheet{border-radius:18px}}
+.sheet h2{margin:0 0 12px;font-size:20px}
+.pick{position:relative;display:grid;place-items:center;gap:4px;border:2px dashed var(--line);border-radius:12px;padding:28px 12px;cursor:pointer;color:var(--mut);text-align:center}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.prev{max-height:46vh;width:100%;object-fit:contain;background:#0001;border-radius:8px;display:block}
+.sheet textarea{width:100%;margin:12px 0;font:400 24px/1.2 "Nanum Pen Script",cursive;color:var(--ink);background:none;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:84px;resize:vertical}
+.row{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:8px}
+.row .err{margin:0 auto 0 0}
+
+@media(max-width:600px){
+  main{padding-left:0;padding-right:0}
+  .post .ph,.post .acts,.post .cmts,.post .cf,.status,.grid-top,.empty{margin-left:max(16px,var(--sl));margin-right:max(16px,var(--sr))}
+  .print{border-radius:0;transform:none}
+  .grid{gap:2px}
+  .logo{font-size:23px}
+  .tab{padding:7px 11px}
+}
