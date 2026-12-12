@@ -109,6 +109,14 @@ drop policy if exists "likes: 내 하트 빼기" on public.likes;
 create policy "likes: 내 하트 빼기" on public.likes
   for delete to authenticated using (user_id = auth.uid());
 
+-- API 접근 권한 (프로젝트 만들 때 "Grant API access to new tables automatically" 를
+-- 끈 경우에도 동작하도록 직접 허용. 로그인한 사람만, 실제로 누가 무엇을 하는지는 위 RLS 가 정함)
+grant usage on schema public to authenticated;
+grant select on public.members to authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, delete on public.posts, public.comments, public.likes to authenticated;
+grant execute on function public.is_member() to authenticated;
+
 -- 실시간 반영 (친구가 올리면 바로 뜨게)
 do $$
 begin
