@@ -1,13 +1,13 @@
 {
-  "name": "우리 둘만",
-  "short_name": "우리 둘만",
-  "description": "둘이서만 쓰는 비공개 사진 피드",
+  "name": "곰돌이 주인님",
+  "short_name": "곰돌이 주인님",
+  "description": "곰돌이와 주인님 둘만 쓰는 사진 일기",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#dff1fd",
+  "background_color": "#a8ddfc",
   "theme_color": "#dff1fd",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
