@@ -1,5 +1,5 @@
 // 앱 껍데기(화면 파일)를 저장해 두어 빨리 열리게 한다. 사진·데이터는 저장하지 않는다.
-const CACHE = 'duo-v1';
+const CACHE = 'duo-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'config.js', 'js/app.js', 'js/api-supabase.js', 'js/api-demo.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
