@@ -2,6 +2,7 @@
 const $ = s => document.querySelector(s);
 const HEART_PATH = 'M12 20.5c-5-3.4-8.5-6.6-8.5-10.4A4.6 4.6 0 0 1 12 7.3a4.6 4.6 0 0 1 8.5 2.8c0 3.8-3.5 7-8.5 10.4z';
 const HEART = `<svg viewBox="0 0 24 24"><path d="${HEART_PATH}" stroke-linejoin="round"/></svg>`;
+const SMILE = '<svg viewBox="0 0 24 24"><circle cx="11" cy="12.5" r="8.5"/><path d="M7.6 14.3a4 4 0 0 0 6.8 0" stroke-linecap="round"/><circle cx="8.3" cy="10.4" r=".6" fill="currentColor"/><circle cx="13.7" cy="10.4" r=".6" fill="currentColor"/><path d="M19.5 2.5v5M17 5h5" stroke-linecap="round"/></svg>';
 const BUBBLE = '<svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.1A8.5 8.5 0 1 1 20.5 11.5z" stroke-linejoin="round"/></svg>';
 
 let api = null;
@@ -13,7 +14,10 @@ let started = false;
 const meId = () => api && api.me && api.me.id;
 const nm = id => id === meId() ? (names[id] || '나') : (names[id] || '친구');
 const ts = r => Date.parse(r.created_at);
-const likeKey = l => l.post_id + '|' + l.user_id;
+const HEARTE = '❤️';
+const REACTS = ['😂', '😍', '😮', '😢', '👏', '🔥'];
+const emo = l => l.emoji || HEARTE;
+const likeKey = l => l.post_id + '|' + l.user_id + '|' + emo(l);
 const status = t => { $('#status').textContent = t; };
 let statusTimer = 0;
 const flash = t => { status(t); clearTimeout(statusTimer); statusTimer = setTimeout(() => status(''), 5000); };
@@ -59,7 +63,7 @@ function mediaEl(p, controls) {
     el = document.createElement('img');
     el.alt = p.caption || '사진'; el.loading = 'lazy'; el.decoding = 'async';
   }
-  api.mediaUrl(p.path).then(u => { if (u) el.src = u; }).catch(() => {});
+  if (p.path) api.mediaUrl(p.path).then(u => { if (u) el.src = p.kind === 'video' ? u + '#t=0.1' : u; }).catch(() => {});
   return el;
 }
 
@@ -71,16 +75,27 @@ function makePost(p) {
   el.style.setProperty('--r', ((p.id.charCodeAt(p.id.length - 1) % 5) - 2) * 0.35 + 'deg');
   el.innerHTML = `<div class="ph"><span class="av"></span><div class="who"><b></b><time></time></div><button class="more" aria-label="더보기" hidden>⋯</button><div class="menu" hidden></div></div>
   <div class="print"><div class="shot"></div><p class="cap"></p></div>
-  <div class="acts"><button class="ib like" aria-pressed="false" aria-label="좋아요">${HEART}</button><button class="ib cb" aria-label="댓글 달기">${BUBBLE}</button><span class="lc"></span></div>
+  <div class="acts"><button class="ib like" aria-pressed="false" aria-label="좋아요">${HEART}</button><button class="ib rb" aria-label="반응 남기기" aria-expanded="false">${SMILE}</button><button class="ib cb" aria-label="댓글 달기">${BUBBLE}</button><span class="lc"></span></div>
+  <div class="picker" hidden></div>
+  <div class="pills"></div>
   <ul class="cmts"></ul>
   <form class="cf"><input id="c-${p.id}" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="댓글 달기…" aria-label="댓글"><button disabled>게시</button></form>`;
   const q = s => el.querySelector(s);
   const r = { el, av: q('.av'), nm: q('.who b'), tm: q('.who time'), more: q('.more'), menu: q('.menu'), shot: q('.shot'),
-    cap: q('.cap'), like: q('.like'), lc: q('.lc'), cm: q('.cmts'), form: q('.cf'), inp: q('.cf input'), send: q('.cf button') };
+    cap: q('.cap'), like: q('.like'), rb: q('.rb'), pk: q('.picker'), pills: q('.pills'), lc: q('.lc'), cm: q('.cmts'), form: q('.cf'), inp: q('.cf input'), send: q('.cf button') };
 
-  const ratio = p.width && p.height ? Math.max(0.8, Math.min(1.91, p.width / p.height)) : 1;
-  r.shot.style.aspectRatio = String(ratio);
-  r.shot.appendChild(mediaEl(p, true));
+  if (p.kind === 'text') {
+    r.shot.className = 'shot note';
+    const t = document.createElement('p');
+    t.textContent = p.caption || '';
+    t.classList.toggle('long', (p.caption || '').length > 80);
+    r.shot.appendChild(t);
+    r.cap.hidden = true;
+  } else {
+    const ratio = p.width && p.height ? Math.max(0.8, Math.min(1.91, p.width / p.height)) : 1;
+    r.shot.style.aspectRatio = String(ratio);
+    r.shot.appendChild(mediaEl(p, true));
+  }
   r.shot.insertAdjacentHTML('beforeend', `<svg class="pop" viewBox="0 0 24 24"><path d="${HEART_PATH}"/></svg>`);
   r.cap.textContent = p.caption || '';
 
@@ -91,6 +106,13 @@ function makePost(p) {
     if (t - last < 320) { burst(r); if (!liked(p.id)) toggleLike(p.id); last = 0; } else last = t;
   });
   r.like.onclick = () => { if (!liked(p.id)) burst(r); toggleLike(p.id); };
+  for (const e of REACTS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pe'; b.textContent = e; b.dataset.e = e;
+    b.onclick = () => { toggleLike(p.id, e); r.pk.hidden = true; r.rb.setAttribute('aria-expanded', 'false'); };
+    r.pk.appendChild(b);
+  }
+  r.rb.onclick = () => { r.pk.hidden = !r.pk.hidden; r.rb.setAttribute('aria-expanded', String(!r.pk.hidden)); };
   q('.cb').onclick = () => r.inp.focus();
   r.inp.oninput = () => { r.send.disabled = !r.inp.value.trim(); };
   r.form.onsubmit = async e => {
@@ -124,7 +146,10 @@ function menuMain(r, p) {
 document.addEventListener('click', e => {
   // composedPath: 메뉴 내용이 클릭 중에 바뀌어도(삭제 확인) 바깥 클릭으로 오해하지 않게
   const path = e.composedPath();
-  for (const r of views.values()) if (!r.menu.hidden && !path.includes(r.el.querySelector('.ph'))) r.menu.hidden = true;
+  for (const r of views.values()) {
+    if (!r.menu.hidden && !path.includes(r.el.querySelector('.ph'))) r.menu.hidden = true;
+    if (!r.pk.hidden && !path.includes(r.pk) && !path.includes(r.rb)) { r.pk.hidden = true; r.rb.setAttribute('aria-expanded', 'false'); }
+  }
 });
 
 function burst(r) {
@@ -132,17 +157,23 @@ function burst(r) {
   s.classList.remove('go'); void s.getBoundingClientRect(); s.classList.add('go');
 }
 
-const liked = pid => likes.some(l => l.post_id === pid && l.user_id === meId());
+const liked = (pid, e = HEARTE) => likes.some(l => l.post_id === pid && l.user_id === meId() && emo(l) === e);
 const pendingLike = new Set();
-async function toggleLike(pid) {
-  if (pendingLike.has(pid)) return;
-  pendingLike.add(pid);
-  const was = liked(pid);
-  const row = { post_id: pid, user_id: meId(), created_at: new Date().toISOString() };
+async function toggleLike(pid, e = HEARTE) {
+  const key = pid + e;
+  if (pendingLike.has(key)) return;
+  pendingLike.add(key);
+  const was = liked(pid, e);
+  const row = { post_id: pid, user_id: meId(), emoji: e, created_at: new Date().toISOString() };
   apply('likes', was ? 'DELETE' : 'INSERT', row); // 먼저 화면에 반영
-  try { was ? await api.unlike(pid) : await api.like(pid); }
-  catch (err) { apply('likes', was ? 'INSERT' : 'DELETE', row); flash(errText(err, '하트를 남기지 못했어요.')); }
-  pendingLike.delete(pid);
+  try { was ? await api.unlike(pid, e) : await api.like(pid, e); }
+  catch (err) {
+    apply('likes', was ? 'INSERT' : 'DELETE', row);
+    flash(/likes_emoji|column "emoji"|emoji/.test((err && err.message) || '') && e !== HEARTE
+      ? '이모지 반응을 쓰려면 Supabase에서 업데이트 SQL을 먼저 실행해야 해요.'
+      : errText(err, '반응을 남기지 못했어요.'));
+  }
+  pendingLike.delete(key);
 }
 
 /* ---------- 데이터 반영 ---------- */
@@ -178,20 +209,92 @@ async function refreshNames() {
   namesBusy = false;
 }
 
+/* ---------- 날짜·사람별 보기 ---------- */
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const pad = n => String(n).padStart(2, '0');
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const todayKey = () => dayKey(Date.now());
+function dayLabel(k, short) {
+  const [y, m, d] = k.split('-').map(Number);
+  if (k === todayKey()) return '오늘';
+  if (k === dayKey(Date.now() - 864e5)) return '어제';
+  const w = WD[new Date(y, m - 1, d).getDay()];
+  const yr = y !== new Date().getFullYear() ? y + '년 ' : '';
+  return short ? yr + m + '월 ' + d + '일' : yr + m + '월 ' + d + '일 ' + w + '요일';
+}
+const filter = { who: null, day: null };
+const visible = () => posts.filter(p => (!filter.who || p.author === filter.who) && (!filter.day || dayKey(ts(p)) === filter.day));
+
+function renderFilters() {
+  const ids = [...new Set([meId(), ...Object.keys(names), ...posts.map(p => p.author)].filter(Boolean))];
+  const box = $('#f-who');
+  const want = [null, ...ids];
+  const sig = want.map(id => id + ':' + (id ? nm(id) : '')).join('|') + '#' + filter.who;
+  if (box.dataset.sig !== sig) {
+    box.dataset.sig = sig;
+    box.textContent = '';
+    for (const id of want) {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.type = 'button';
+      b.textContent = id ? nm(id) : '전체';
+      b.setAttribute('aria-pressed', String(filter.who === id));
+      b.onclick = () => { filter.who = id; render(); window.scrollTo(0, 0); };
+      box.appendChild(b);
+    }
+  }
+  const has = !!filter.day;
+  $('#f-day-txt').textContent = has ? dayLabel(filter.day, true) : '날짜';
+  $('#f-day-lab').classList.toggle('on', has);
+  $('#f-day-x').hidden = !has;
+  $('#f-date').max = todayKey();
+  if ($('#f-date').value !== (filter.day || '')) $('#f-date').value = filter.day || '';
+}
+$('#f-date').addEventListener('change', e => { filter.day = e.target.value || null; render(); window.scrollTo(0, 0); });
+$('#f-date').addEventListener('click', e => { try { e.target.showPicker(); } catch (_) {} });
+$('#f-day-x').onclick = () => { filter.day = null; render(); };
+
+// 목록 노드를 순서대로 맞추되, 이미 제자리인 노드는 건드리지 않는다(입력 중인 댓글 칸 보호)
+function place(box, nodes) {
+  let cur = box.firstChild;
+  for (const n of nodes) { if (n === cur) cur = cur.nextSibling; else box.insertBefore(n, cur); }
+  while (cur) { const nx = cur.nextSibling; cur.remove(); cur = nx; }
+}
+const dividers = new Map();
+function divider(k) {
+  let el = dividers.get(k);
+  if (!el) {
+    el = document.createElement('button');
+    el.className = 'day';
+    el.type = 'button';
+    el.onclick = () => { filter.day = filter.day === k ? null : k; render(); window.scrollTo(0, 0); };
+    dividers.set(k, el);
+  }
+  el.textContent = dayLabel(k);
+  el.setAttribute('aria-label', dayLabel(k) + (filter.day === k ? ' 보기 해제' : '만 보기'));
+  return el;
+}
+
 /* ---------- 그리기 ---------- */
 function render() {
   if (!started) return;
-  const feed = $('#feed');
-  $('#empty').hidden = posts.length > 0;
-  const seen = new Set();
-  let prev = null;
-  for (const p of posts) {
-    seen.add(p.id);
+  renderFilters();
+  const list = visible();
+  $('#empty').hidden = posts.length > 0 || $('#feed').hidden;
+  $('#nomatch').hidden = !(posts.length > 0 && list.length === 0);
+  const live = new Set(posts.map(p => p.id));
+  const nodes = [];
+  let lastDay = '';
+  for (const p of list) {
+    const k = dayKey(ts(p));
+    if (k !== lastDay) { nodes.push(divider(k)); lastDay = k; }
     let r = views.get(p.id);
     if (!r) { r = makePost(p); views.set(p.id, r); }
-    const want = prev ? prev.el.nextSibling : feed.firstChild;
-    if (want !== r.el) feed.insertBefore(r.el, want);
-    prev = r;
+    nodes.push(r.el);
+  }
+  place($('#feed'), nodes);
+  for (const p of list) {
+    const r = views.get(p.id);
 
     const n = nm(p.author);
     r.av.textContent = n.slice(0, 1);
@@ -200,12 +303,14 @@ function render() {
     r.tm.textContent = ago(ts(p));
     r.tm.dateTime = p.created_at;
 
-    const pl = likes.filter(l => l.post_id === p.id);
+    const all = likes.filter(l => l.post_id === p.id);
+    const pl = all.filter(l => emo(l) === HEARTE);
     const mine = pl.some(l => l.user_id === meId());
     r.like.setAttribute('aria-pressed', String(mine));
     r.like.setAttribute('aria-label', mine ? '좋아요 취소' : '좋아요');
     const who = [...new Set(pl.map(l => l.user_id))];
     r.lc.textContent = who.length === 0 ? '' : who.length >= 2 ? '둘 다 좋아해요' : mine ? '내가 좋아해요' : nm(who[0]) + '님이 좋아해요';
+    renderPills(r, p, all);
 
     const pc = comments.filter(c => c.post_id === p.id);
     const keep = new Set(pc.map(c => c.id));
@@ -235,32 +340,82 @@ function render() {
       lp = li;
     }
   }
-  for (const [id, r] of views) if (!seen.has(id)) { r.el.remove(); views.delete(id); }
+  for (const [id, r] of views) if (!live.has(id)) { r.el.remove(); views.delete(id); }
   renderGrid();
   const me = nm(meId());
   $('#me-btn').textContent = me.slice(0, 1);
 }
 
+function renderPills(r, p, all) {
+  const used = REACTS.filter(e => all.some(l => emo(l) === e));
+  const sig = used.map(e => e + all.filter(l => emo(l) === e).map(l => l.user_id).sort().join(',')).join('|') + names[meId()];
+  if (r.pills.dataset.sig === sig) return;
+  r.pills.dataset.sig = sig;
+  r.pills.textContent = '';
+  for (const e of used) {
+    const who = [...new Set(all.filter(l => emo(l) === e).map(l => l.user_id))];
+    const mine = who.includes(meId());
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pill';
+    b.setAttribute('aria-pressed', String(mine));
+    b.title = who.map(nm).join(', ');
+    b.setAttribute('aria-label', e + ' ' + who.map(nm).join(', ') + (mine ? ' (누르면 취소)' : ' (나도 누르기)'));
+    const em = document.createElement('span'); em.textContent = e;
+    const n = document.createElement('b'); n.textContent = String(who.length);
+    b.append(em, n);
+    b.onclick = () => toggleLike(p.id, e);
+    r.pills.appendChild(b);
+  }
+  for (const b of r.pk.children) b.setAttribute('aria-pressed', String(liked(p.id, b.dataset.e)));
+}
+
 let gridSig = '';
+const cells = new Map();
+function cell(p) {
+  let b = cells.get(p.id);
+  if (b) return b;
+  b = document.createElement('button');
+  b.className = 'cell';
+  b.setAttribute('aria-label', (p.caption || (p.kind === 'video' ? '영상' : '사진')) + ' 보기');
+  if (p.kind === 'text') {
+    b.classList.add('txt');
+    const t = document.createElement('span');
+    t.textContent = p.caption || '';
+    b.appendChild(t);
+  } else b.appendChild(mediaEl(p, false));
+  if (p.kind === 'video') b.insertAdjacentHTML('beforeend', '<i>영상</i>');
+  b.onclick = () => { tab('feed'); views.get(p.id)?.el.scrollIntoView({ block: 'start' }); };
+  cells.set(p.id, b);
+  return b;
+}
 function renderGrid() {
-  const sig = posts.map(p => p.id).join(',');
+  const list = visible();
+  const sig = list.map(p => p.id).join(',') + '#' + todayKey();
   if (sig !== gridSig) {
     gridSig = sig;
+    const live = new Set(posts.map(p => p.id));
+    for (const id of [...cells.keys()]) if (!live.has(id)) cells.delete(id);
     const g = $('#grid');
     g.textContent = '';
-    for (const p of posts) {
-      const b = document.createElement('button');
-      b.className = 'cell';
-      b.setAttribute('aria-label', (p.caption || '사진') + ' 보기');
-      b.appendChild(mediaEl(p, false));
-      if (p.kind === 'video') b.insertAdjacentHTML('beforeend', '<i>영상</i>');
-      b.onclick = () => { tab('feed'); views.get(p.id)?.el.scrollIntoView({ block: 'start' }); };
-      g.appendChild(b);
+    let box = null, lastDay = '';
+    for (const p of list) {
+      const k = dayKey(ts(p));
+      if (k !== lastDay) {
+        lastDay = k;
+        const h = document.createElement('h3');
+        h.className = 'gday';
+        h.textContent = dayLabel(k);
+        box = document.createElement('div');
+        box.className = 'grid';
+        g.append(h, box);
+      }
+      box.appendChild(cell(p));
     }
   }
-  const first = posts.length ? ts(posts[posts.length - 1]) : null;
-  const days = first ? Math.max(1, Math.ceil((Date.now() - first) / 864e5)) : 0;
-  const st = [[posts.length, '사진'], [comments.length, '댓글'], [likes.length, '하트'], [days, '함께 쓴 날']];
+  const pids = new Set(list.map(p => p.id));
+  const first = list.length ? ts(list[list.length - 1]) : null;
+  const days = new Set(list.map(p => dayKey(ts(p)))).size;
+  const st = [[list.length, '게시물'], [comments.filter(c => pids.has(c.post_id)).length, '댓글'], [likes.filter(l => pids.has(l.post_id)).length, '반응'], [days, '올린 날']];
   $('#stats').innerHTML = st.map(([n, l]) => `<div><b>${Number(n)}</b><span>${l}</span></div>`).join('');
 }
 
@@ -269,7 +424,7 @@ function tab(v) {
   $('#t-grid').setAttribute('aria-selected', String(v === 'grid'));
   $('#feed').hidden = v !== 'feed';
   $('#gridv').hidden = v !== 'grid';
-  if (v === 'grid') $('#empty').hidden = true; else $('#empty').hidden = posts.length > 0;
+  render();
   window.scrollTo(0, 0);
 }
 $('#t-feed').onclick = () => tab('feed');
@@ -277,7 +432,9 @@ $('#t-grid').onclick = () => tab('grid');
 
 /* ---------- 올리기 ---------- */
 let picked = null, pvUrl = null;
-function openSheet() { $('#ov').hidden = false; $('#uerr').textContent = ''; }
+function openSheet() { $('#ov').hidden = false; $('#uerr').textContent = ''; syncSend(); }
+const syncSend = () => { $('#usend').disabled = !(picked || $('#cap').value.trim()); };
+$('#cap').addEventListener('input', syncSend);
 function closeSheet() {
   $('#ov').hidden = true; picked = null;
   $('#file').value = ''; $('#cap').value = '';
@@ -312,13 +469,20 @@ $('#file').onchange = () => {
   again.style.marginTop = '8px';
   again.onclick = () => $('#file').click();
   pv.appendChild(again);
+  const drop = Object.assign(document.createElement('button'), { type: 'button', className: 'btn ghost', textContent: '빼고 글만 올리기' });
+  drop.style.margin = '8px 0 0 8px';
+  drop.onclick = () => { picked = null; $('#file').value = ''; pv.hidden = true; pv.textContent = ''; $('#pick').hidden = false; if (pvUrl) URL.revokeObjectURL(pvUrl); pvUrl = null; syncSend(); };
+  pv.appendChild(drop);
   pv.hidden = false; $('#pick').hidden = true;
-  $('#usend').disabled = false; $('#uerr').textContent = '';
+  $('#uerr').textContent = ''; syncSend();
+  if (f.type.startsWith('video') && f.size > VIDEO_MAX) $('#uerr').textContent = tooBig(f);
 };
 
+const VIDEO_MAX = 50 * 1024 * 1024;
+const tooBig = f => `영상이 너무 커요 (${Math.round(f.size / 1048576)}MB). 50MB까지 올릴 수 있어요. 짧게 자르거나, 카메라 설정에서 화질을 1080p로 낮춰 찍어 주세요.`;
 async function prepare(f) {
   if (f.type.startsWith('video')) {
-    if (f.size > 50 * 1024 * 1024) throw new Error('영상은 50MB까지 올릴 수 있어요.');
+    if (f.size > VIDEO_MAX) throw new Error(tooBig(f));
     const [w, h] = await new Promise(res => {
       const v = document.createElement('video');
       v.preload = 'metadata';
@@ -345,18 +509,27 @@ async function prepare(f) {
 
 $('#up').onsubmit = async e => {
   e.preventDefault();
-  if (!picked) return;
+  const caption = $('#cap').value.trim();
+  if (!picked && !caption) return;
   const btn = $('#usend');
   btn.disabled = true; btn.textContent = '올리는 중…'; $('#uerr').textContent = '';
   try {
-    const m = await prepare(picked);
-    const path = await api.upload(m.blob, m.ext);
-    const row = await api.createPost({ path, kind: m.kind, width: m.w || null, height: m.h || null, caption: $('#cap').value.trim() });
+    let row;
+    if (!picked) row = await api.createPost({ path: null, kind: 'text', width: null, height: null, caption });
+    else {
+      const m = await prepare(picked);
+      const path = await api.upload(m.blob, m.ext);
+      row = await api.createPost({ path, kind: m.kind, width: m.w || null, height: m.h || null, caption });
+    }
     apply('posts', 'INSERT', row);
     closeSheet(); tab('feed');
   } catch (err) {
-    $('#uerr').textContent = err && err.code ? errText(err, '올리지 못했어요.') : (err && err.message) || '올리지 못했어요.';
-    btn.disabled = false; btn.textContent = '올리기';
+    const m = (err && err.message) || '';
+    $('#uerr').textContent = /posts_kind_check|posts_content_check|null value in column "path"/.test(m)
+      ? '글만 올리려면 Supabase에서 업데이트 SQL을 먼저 실행해야 해요.'
+      : /exceeded the maximum allowed size|Payload too large|413/i.test(m) ? '파일이 너무 커요. 50MB까지 올릴 수 있어요.'
+      : err && err.code ? errText(err, '올리지 못했어요.') : m || '올리지 못했어요.';
+    btn.textContent = '올리기'; syncSend();
   }
 };
 

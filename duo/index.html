@@ -64,14 +64,20 @@
       <button class="tab" role="tab" id="t-grid" aria-selected="false">모아보기</button>
     </div>
     <button class="me-btn av me" id="me-btn" aria-label="내 정보"></button>
+  </div>
+  <div class="filters" role="group" aria-label="보기 거르기">
+    <div class="who-chips" id="f-who"></div>
+    <label class="chip date" id="f-day-lab"><span id="f-day-txt">날짜</span><input type="date" id="f-date" aria-label="날짜 고르기"></label>
+    <button class="chip x" id="f-day-x" type="button" aria-label="날짜 지우기" hidden>×</button>
   </div></header>
 
   <main>
     <p class="status" id="status" role="status"></p>
     <section id="feed"></section>
+    <p class="nomatch" id="nomatch" hidden>이 조건에 맞는 게시물이 없어요.</p>
     <section id="gridv" hidden>
       <div class="grid-top" id="stats"></div>
-      <div class="grid" id="grid"></div>
+      <div id="grid"></div>
     </section>
     <div class="empty" id="empty" hidden>
       <svg viewBox="0 0 320 220" aria-hidden="true">
@@ -79,9 +85,9 @@
         <g transform="rotate(7 210 110)"><rect x="140" y="22" width="150" height="176" rx="3" fill="#fdfeff"/><rect x="150" y="32" width="130" height="130" fill="#5bb8f5" opacity=".6"/><circle cx="240" cy="74" r="16" fill="#fff8"/><path d="M150 162l36-34 26 22 30-32 38 44z" fill="#0f4c81" opacity=".6"/></g>
         <path d="M160 212c-26-16-42-30-42-46a20 20 0 0 1 42-6 20 20 0 0 1 42 6c0 16-16 30-42 46z" fill="#f0466e" stroke="#fdfeff" stroke-width="4"/>
       </svg>
-      <h2>아직 사진이 없어요</h2>
-      <p>첫 사진을 올리면 친구 피드에도 바로 나타나요.</p>
-      <button class="btn" id="add2">첫 사진 올리기</button>
+      <h2>아직 게시물이 없어요</h2>
+      <p>사진, 영상, 글 무엇이든 올리면 친구 피드에도 바로 나타나요.</p>
+      <button class="btn" id="add2">첫 게시물 올리기</button>
     </div>
   </main>
 
@@ -93,9 +99,9 @@
   <form class="sheet" id="up" aria-labelledby="up-h">
     <h2 id="up-h">새 게시물</h2>
     <label class="pick" id="pick">
-      <input type="file" id="file" accept="image/*,video/mp4,video/webm,video/quicktime">
+      <input type="file" id="file" accept="image/*,video/*">
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>
-      <b>사진이나 영상 고르기</b><span class="hint">휴대폰에서는 바로 촬영도 돼요</span>
+      <b>사진이나 영상 고르기</b><span class="hint">없이 글만 올려도 돼요 · 영상은 50MB까지</span>
     </label>
     <div id="pv" hidden></div>
     <textarea id="cap" maxlength="500" placeholder="한마디 남기기…" aria-label="설명"></textarea>

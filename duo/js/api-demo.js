@@ -35,6 +35,8 @@ export function createApi() {
     mk(ME, 26 * H, 1080, 1080, ['#a1c4fd', '#c2e9fb', '#3b6d8f'], '바다 보고 싶어서 결국 왔음'),
     mk(FRIEND, 3 * 24 * H, 1350, 1012, ['#fbc2eb', '#a6c1ee', '#5b4b8a'], '이 카페 다음에 같이 가자'),
   ];
+  posts.splice(1, 0, { id: id(), author: ME, path: null, kind: 'text', width: null, height: null,
+    caption: '내일 시험 끝나면 떡볶이 먹으러 가자!!', created_at: new Date(now - 5 * H).toISOString() });
   const comments = [
     { id: id(), post_id: posts[0].id, author: ME, body: '와 어디야??', created_at: new Date(now - 0.3 * H).toISOString() },
     { id: id(), post_id: posts[0].id, author: FRIEND, body: '학교 옥상 ㅎㅎ', created_at: new Date(now - 0.2 * H).toISOString() },
@@ -45,6 +47,10 @@ export function createApi() {
     { post_id: posts[1].id, user_id: FRIEND, created_at: posts[1].created_at },
     { post_id: posts[2].id, user_id: ME, created_at: posts[2].created_at },
     { post_id: posts[2].id, user_id: FRIEND, created_at: posts[2].created_at },
+    { post_id: posts[0].id, user_id: ME, emoji: '😍', created_at: posts[0].created_at },
+    { post_id: posts[0].id, user_id: FRIEND, emoji: '🔥', created_at: posts[0].created_at },
+    { post_id: posts[0].id, user_id: ME, emoji: '🔥', created_at: posts[0].created_at },
+    { post_id: posts[2].id, user_id: FRIEND, emoji: '😂', created_at: posts[2].created_at },
   ];
   const emit = (t, e, r) => setTimeout(() => listener(t, e, r), 60);
   const iso = () => new Date().toISOString();
@@ -82,7 +88,7 @@ export function createApi() {
       return row;
     },
     async deleteComment(cid) { emit('comments', 'DELETE', { id: cid }); },
-    async like(post_id) { emit('likes', 'INSERT', { post_id, user_id: ME, created_at: iso() }); },
-    async unlike(post_id) { emit('likes', 'DELETE', { post_id, user_id: ME }); },
+    async like(post_id, emoji = '❤️') { emit('likes', 'INSERT', { post_id, user_id: ME, emoji, created_at: iso() }); },
+    async unlike(post_id, emoji = '❤️') { emit('likes', 'DELETE', { post_id, user_id: ME, emoji }); },
   };
 }

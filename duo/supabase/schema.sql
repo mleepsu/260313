@@ -144,7 +144,22 @@ create policy "photos: 내 것 지우기" on storage.objects
   for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
 
--- 5) 두 사람 이메일 (꼭 바꾸세요!) ------------------------------------------
+-- 5) 업데이트: 글만 올리기 + 이모지 반응 (002_text_posts_and_reactions.sql 과 같은 내용)
+alter table public.posts alter column path drop not null;
+alter table public.posts drop constraint if exists posts_kind_check;
+alter table public.posts add constraint posts_kind_check check (kind in ('image', 'video', 'text'));
+alter table public.posts drop constraint if exists posts_content_check;
+alter table public.posts add constraint posts_content_check check (
+  (kind = 'text' and path is null and char_length(btrim(caption)) > 0)
+  or (kind <> 'text' and path is not null)
+);
+alter table public.likes add column if not exists emoji text not null default '❤️';
+alter table public.likes drop constraint if exists likes_emoji_check;
+alter table public.likes add constraint likes_emoji_check check (emoji in ('❤️', '😂', '😍', '😮', '😢', '👏', '🔥'));
+alter table public.likes drop constraint if exists likes_pkey;
+alter table public.likes add constraint likes_pkey primary key (post_id, user_id, emoji);
+
+-- 6) 두 사람 이메일 (꼭 바꾸세요!) ------------------------------------------
 insert into public.members (email) values
   ('me@example.com'),
   ('friend@example.com')

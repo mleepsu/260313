@@ -102,7 +102,7 @@ export function createApi({ supabaseUrl, supabaseAnonKey }) {
     async deletePost(post) {
       check(await sb.from('posts').delete().eq('id', post.id));
       // 사진 파일은 지워지지 않아도 게시물은 사라졌으니 실패는 무시
-      await sb.storage.from(BUCKET).remove([post.path]).catch(() => {});
+      if (post.path) await sb.storage.from(BUCKET).remove([post.path]).catch(() => {});
     },
     async addComment(post_id, body) {
       return check(await sb.from('comments').insert({ post_id, body }).select().single());
@@ -110,12 +110,12 @@ export function createApi({ supabaseUrl, supabaseAnonKey }) {
     async deleteComment(id) {
       check(await sb.from('comments').delete().eq('id', id));
     },
-    async like(post_id) {
-      const { error } = await sb.from('likes').insert({ post_id });
+    async like(post_id, emoji = '❤️') {
+      const { error } = await sb.from('likes').insert({ post_id, emoji });
       if (error && error.code !== '23505') throw error; // 이미 누른 하트는 괜찮음
     },
-    async unlike(post_id) {
-      check(await sb.from('likes').delete().eq('post_id', post_id).eq('user_id', me.id));
+    async unlike(post_id, emoji = '❤️') {
+      check(await sb.from('likes').delete().eq('post_id', post_id).eq('user_id', me.id).eq('emoji', emoji));
     },
   };
 }
