@@ -388,7 +388,6 @@ $('#a-mode').onclick = () => {
   signUpMode = !signUpMode;
   $('#a-go').textContent = signUpMode ? '계정 만들기' : '로그인';
   $('#a-mode').textContent = signUpMode ? '이미 계정이 있어요 · 로그인' : '처음이에요 · 계정 만들기';
-  $('#auth-sub').textContent = signUpMode ? '명단에 있는 이메일로 계정을 만들어요.' : '초대받은 두 사람만 들어올 수 있어요.';
   $('#a-pw').autocomplete = signUpMode ? 'new-password' : 'current-password';
   $('#a-err').textContent = '';
 };

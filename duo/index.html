@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우리 둘만</title>
 <meta name="description" content="둘이서만 쓰는 비공개 사진 피드">
-<meta name="theme-color" content="#f7d9dc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1a1214" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#dff1fd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1b26" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -24,10 +24,9 @@
 <!-- 시작 화면들 (로그인 등) -->
 <section class="gate" id="gate" hidden>
   <div class="gate-in">
-    <div class="prints" aria-hidden="true"><img src="icons/icon.svg" alt=""></div>
-    <h1 class="logo big">우리 둘만<span>.</span></h1>
+    <h1 class="sr">우리 둘만</h1>
 
-    <div id="g-loading"><p class="sub">여는 중…</p></div>
+    <div id="g-loading"></div>
 
     <div id="g-setup" hidden>
       <p class="sub">아직 서버가 연결되지 않았어요.<br><code>config.js</code>에 Supabase 주소와 키를 넣어 주세요.</p>
@@ -36,9 +35,8 @@
     </div>
 
     <form id="g-auth" hidden>
-      <p class="sub" id="auth-sub">초대받은 두 사람만 들어올 수 있어요.</p>
-      <label class="fld"><span>이메일</span><input id="a-email" type="email" autocomplete="email" required></label>
-      <label class="fld"><span>비밀번호</span><input id="a-pw" type="password" autocomplete="current-password" minlength="6" required></label>
+      <label class="fld bare"><span>이메일</span><input id="a-email" type="email" autocomplete="email" placeholder="이메일" required></label>
+      <label class="fld bare"><span>비밀번호</span><input id="a-pw" type="password" autocomplete="current-password" minlength="6" placeholder="비밀번호" required></label>
       <p class="err" id="a-err" role="alert"></p>
       <button class="btn wide" id="a-go">로그인</button>
       <button type="button" class="link" id="a-mode">처음이에요 · 계정 만들기</button>
@@ -50,10 +48,9 @@
     </div>
 
     <form id="g-name" hidden>
-      <p class="sub">친구에게 보일 이름을 정해 주세요.</p>
-      <label class="fld"><span>이름</span><input id="n-name" maxlength="30" autocomplete="nickname" required></label>
+      <label class="fld bare"><span>이름</span><input id="n-name" maxlength="30" autocomplete="nickname" placeholder="이름" required></label>
       <p class="err" id="n-err" role="alert"></p>
-      <button class="btn wide">시작하기</button>
+      <button class="btn wide">시작</button>
     </form>
   </div>
 </section>
@@ -61,7 +58,7 @@
 <!-- 앱 본체 -->
 <div id="app" hidden>
   <header class="bar"><div class="bar-in">
-    <h1 class="logo">우리 둘만<span>.</span></h1>
+    <h1 class="sr">우리 둘만</h1>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" id="t-feed" aria-selected="true">피드</button>
       <button class="tab" role="tab" id="t-grid" aria-selected="false">모아보기</button>
@@ -78,9 +75,9 @@
     </section>
     <div class="empty" id="empty" hidden>
       <svg viewBox="0 0 320 220" aria-hidden="true">
-        <g transform="rotate(-8 120 120)"><rect x="40" y="30" width="150" height="176" rx="3" fill="#fffdfb"/><rect x="50" y="40" width="130" height="130" fill="#f2b8c0"/><circle cx="92" cy="86" r="14" fill="#fff6"/><path d="M50 170l42-48 30 30 22-20 36 38z" fill="#e5304f" opacity=".75"/></g>
-        <g transform="rotate(7 210 110)"><rect x="140" y="22" width="150" height="176" rx="3" fill="#fffdfb"/><rect x="150" y="32" width="130" height="130" fill="#8b5cf6" opacity=".55"/><circle cx="240" cy="74" r="16" fill="#fff8"/><path d="M150 162l36-34 26 22 30-32 38 44z" fill="#4c1d95" opacity=".55"/></g>
-        <path d="M160 212c-26-16-42-30-42-46a20 20 0 0 1 42-6 20 20 0 0 1 42 6c0 16-16 30-42 46z" fill="#e5304f" stroke="#fffdfb" stroke-width="4"/>
+        <g transform="rotate(-8 120 120)"><rect x="40" y="30" width="150" height="176" rx="3" fill="#fdfeff"/><rect x="50" y="40" width="130" height="130" fill="#9fd4f7"/><circle cx="92" cy="86" r="14" fill="#fff6"/><path d="M50 170l42-48 30 30 22-20 36 38z" fill="#1e8ad6" opacity=".75"/></g>
+        <g transform="rotate(7 210 110)"><rect x="140" y="22" width="150" height="176" rx="3" fill="#fdfeff"/><rect x="150" y="32" width="130" height="130" fill="#5bb8f5" opacity=".6"/><circle cx="240" cy="74" r="16" fill="#fff8"/><path d="M150 162l36-34 26 22 30-32 38 44z" fill="#0f4c81" opacity=".6"/></g>
+        <path d="M160 212c-26-16-42-30-42-46a20 20 0 0 1 42-6 20 20 0 0 1 42 6c0 16-16 30-42 46z" fill="#f0466e" stroke="#fdfeff" stroke-width="4"/>
       </svg>
       <h2>아직 사진이 없어요</h2>
       <p>첫 사진을 올리면 친구 피드에도 바로 나타나요.</p>
